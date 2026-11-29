@@ -1,0 +1,87 @@
+{
+  description = "Minimal NixOS for the Sony PlayStation 3 (Cell, ppc64 big-endian), cross-compiled";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+
+    # Mainline kernel straight from kernel.org; PS3 support is still
+    # in-tree. To bump: change the URL *and* `kernelVersion` below, then
+    # `nix flake update kernel-src`. The 6.18.y LTS line is the
+    # conservative alternative if a new stable regresses on the PS3:
+    #   https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.65.tar.xz
+    kernel-src = {
+      url = "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.6.tar.xz";
+      flake = false;
+    };
+  };
+
+  outputs =
+    {
+      self,
+      nixpkgs,
+      kernel-src,
+    }:
+    let
+      inherit (nixpkgs) lib;
+
+      kernelVersion = "7.3.6";
+
+      # Machines you can build *from*. Nothing is cached for ppc64 BE, so
+      # the whole system (toolchain included) is cross-compiled from source.
+      buildSystems = [
+        "x86_64-linux"
+        "aarch64-linux"
+      ];
+
+      mkPs3System =
+        {
+          buildSystem ? "x86_64-linux",
+          modules ? [ ./configuration.nix ],
+        }:
+        lib.nixosSystem {
+          modules = [
+            self.nixosModules.ps3
+            { nixpkgs.buildPlatform = buildSystem; }
+          ]
+          ++ modules;
+        };
+    in
+    {
+      overlays.default = final: prev: {
+        linux_ps3 = final.callPackage ./pkgs/linux-ps3.nix {
+          src = kernel-src;
+          version = kernelVersion;
+        };
+        linuxPackages_ps3 = final.linuxPackagesFor final.linux_ps3;
+      };
+
+      nixosModules.ps3 = {
+        imports = [
+          ./modules/ps3.nix
+          ./modules/petitboot.nix
+          ./modules/disk-image.nix
+        ];
+        nixpkgs.overlays = [ self.overlays.default ];
+      };
+
+      # For `nixos-rebuild switch --flake .#ps3 --target-host root@ps3`.
+      nixosConfigurations.ps3 = mkPs3System { };
+
+      lib = { inherit mkPs3System; };
+
+      packages = lib.genAttrs buildSystems (
+        buildSystem:
+        let
+          system = mkPs3System { inherit buildSystem; };
+        in
+        {
+          default = system.config.system.build.ps3Image;
+          image = system.config.system.build.ps3Image;
+          toplevel = system.config.system.build.toplevel;
+          kernel = system.config.boot.kernelPackages.kernel;
+        }
+      );
+
+      formatter = lib.genAttrs buildSystems (s: nixpkgs.legacyPackages.${s}.nixfmt);
+    };
+}
