@@ -9,16 +9,18 @@
 # the initrd needs no kernel modules at all.
 {
   lib,
+  stdenv,
   buildLinux,
   src,
   version,
   ...
 }@args:
 
-buildLinux (
+(buildLinux (
   # Pass through what linuxPackagesFor / .override add (features, ...).
   removeAttrs args [
     "lib"
+    "stdenv"
     "buildLinux"
   ]
   // {
@@ -145,4 +147,10 @@ buildLinux (
       description = "Linux ${version} for the Sony PlayStation 3";
     };
   }
-)
+)).overrideAttrs (old: {
+  postInstall = (old.postInstall or "") + ''
+    ${stdenv.cc.bintools.targetPrefix}strip -s -R .comment "$out/vmlinux" -o "$out/vmlinux.strip"
+    gzip -n -9 "$out/vmlinux.strip"
+    cp -f "$out/vmlinux.strip.gz" "$out/vmlinux"
+  '';
+})
