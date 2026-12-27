@@ -29,7 +29,12 @@ in
   config = {
     # Big-endian ppc64, glibc, ELFv1 ABI. Not powerpc64le, and not ELFv2:
     # glibc doesn't support ELFv2 on big-endian.
-    nixpkgs.hostPlatform = lib.mkDefault lib.systems.examples.ppc64-elfv1;
+    nixpkgs.hostPlatform = lib.mkDefault lib.systems.examples.ppc64-elfv1 // {
+      gcc = {
+        cpu = "cell";
+        tune = "cell";
+      };
+    };
 
     boot.kernelPackages = pkgs.linuxPackages_ps3;
 
