@@ -112,9 +112,9 @@
       # --- Memory: 256 MiB XDR + 256 MiB GDDR3 -----------------------------
       # zram swap, plus the PS3's video RAM as a swap device (ps3vram).
       ZRAM = module;
-      ZRAM_BACKEND_ZSTD = yes;
-      ZRAM_BACKEND_LZ4 = yes;
-      ZRAM_DEF_COMP_ZSTD = yes;
+      # ZRAM_BACKEND_ZSTD = yes;
+      # ZRAM_BACKEND_LZ4 = yes;
+      # ZRAM_DEF_COMP_ZSTD = yes;
       PS3_VRAM = module;
       SWAP = yes;
 
