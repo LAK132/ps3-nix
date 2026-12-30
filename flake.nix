@@ -10,7 +10,7 @@
     # conservative alternative if a new stable regresses on the PS3:
     #   https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.18.65.tar.xz
     kernel-src = {
-      url = "https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-7.3.6.tar.xz";
+      url = "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.4.tar.xz";
       flake = false;
     };
   };
@@ -24,7 +24,7 @@
     let
       inherit (nixpkgs) lib;
 
-      kernelVersion = "7.3.6";
+      kernelVersion = "6.4.0";
 
       defaultKernel = {
         src = kernel-src;
